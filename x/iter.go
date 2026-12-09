@@ -108,6 +108,44 @@ func (it IterWrapper[T]) FoldIndex[R any](r R, f func(R, T, int) R) R {
 	return r
 }
 
+// Take returns an iterator over at most the first n values. If n is not positive,
+// the returned iterator is empty.
+func (it IterWrapper[T]) Take(n int) IterWrapper[T] {
+	return IterWrapper[T]{
+		func(yield func(T) bool) {
+			if n <= 0 {
+				return
+			}
+
+			remaining := n
+			for v := range it.seq {
+				if !yield(v) {
+					return
+				}
+
+				remaining--
+				if remaining == 0 {
+					return
+				}
+			}
+		},
+	}
+}
+
+// Find returns the first value that satisfies f, or the zero value and false if
+// no value matches.
+func (it IterWrapper[T]) Find(f func(T) bool) (T, bool) {
+	for v := range it.seq {
+		if f(v) {
+			return v, true
+		}
+	}
+
+	var empty T
+
+	return empty, false
+}
+
 // Some reports whether any value satisfies cond. It returns false for an empty iterator.
 func (it IterWrapper[T]) Some(cond func(T) bool) bool {
 	for v := range it.seq {
@@ -138,6 +176,11 @@ func (it IterWrapper[T]) Every(cond func(T) bool) bool {
 // Collect returns the iterator values as a slice.
 func (it IterWrapper[T]) Collect() []T {
 	return slices.Collect(it.seq)
+}
+
+// Seq returns the underlying iterator sequence.
+func (it IterWrapper[T]) Seq() iter.Seq[T] {
+	return it.seq
 }
 
 // Go runs f concurrently for each value. Results and errors are in input order; an error does not stop other calls.

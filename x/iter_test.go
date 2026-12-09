@@ -1,6 +1,7 @@
 package x_test
 
 import (
+	"iter"
 	"testing"
 
 	"github.com/google/go-cmp/cmp/cmpopts"
@@ -219,6 +220,89 @@ func TestFold(t *testing.T) {
 			tassert.Equal(t, want, got)
 		})
 	})
+}
+
+func TestTake(t *testing.T) {
+	t.Run("returns at most the first n values", func(t *testing.T) {
+		got := x.Iter([]int{1, 2, 3, 4}).Take(2).Collect()
+		tassert.EmptyDiff(t, []int{1, 2}, got)
+	})
+
+	t.Run("returns all values when n exceeds the input length", func(t *testing.T) {
+		got := x.Iter([]int{1, 2}).Take(5).Collect()
+		tassert.EmptyDiff(t, []int{1, 2}, got)
+	})
+
+	t.Run("returns no values for non-positive n", func(t *testing.T) {
+		for _, n := range []int{0, -1} {
+			got := x.Iter([]int{1, 2, 3}).Take(n).Collect()
+			tassert.EmptyDiff(t, []int{}, got, cmpopts.EquateEmpty())
+		}
+	})
+
+	t.Run("stops the source at n and can be iterated repeatedly", func(t *testing.T) {
+		consumed := 0
+		seq := iter.Seq[int](func(yield func(int) bool) {
+			for i := 1; i <= 5; i++ {
+				consumed++
+				if !yield(i) {
+					return
+				}
+			}
+		})
+		taken := x.IterSeq(seq).Take(2)
+
+		for range 2 {
+			tassert.EmptyDiff(t, []int{1, 2}, taken.Collect())
+		}
+		if consumed != 4 {
+			t.Fatalf("source yielded %d values, want 4", consumed)
+		}
+	})
+}
+
+func TestFind(t *testing.T) {
+	t.Run("returns the first matching value", func(t *testing.T) {
+		got, ok := x.Iter([]int{1, 2, 3, 4}).Find(func(v int) bool { return v%2 == 0 })
+		if !ok {
+			t.Fatal("Find reported no match")
+		}
+		tassert.Equal(t, 2, got)
+	})
+
+	t.Run("stops checking after a match", func(t *testing.T) {
+		calls := 0
+		got, ok := x.Iter([]int{1, 2, 3}).Find(func(v int) bool {
+			calls++
+			return v == 2
+		})
+		if !ok {
+			t.Fatal("Find reported no match")
+		}
+		tassert.Equal(t, 2, got)
+		tassert.Equal(t, 2, calls)
+	})
+
+	t.Run("returns the zero value and false when no value matches", func(t *testing.T) {
+		got, ok := x.Iter([]int{1, 2}).Find(func(v int) bool { return v == 3 })
+		if ok {
+			t.Fatal("Find reported a match")
+		}
+		tassert.Equal(t, 0, got)
+	})
+
+	t.Run("returns the zero value and false for empty input", func(t *testing.T) {
+		got, ok := x.Iter[int](nil).Find(func(int) bool { return true })
+		if ok {
+			t.Fatal("Find reported a match for empty input")
+		}
+		tassert.Equal(t, 0, got)
+	})
+}
+
+func TestSeq(t *testing.T) {
+	got := x.Iter([]string{"a", "b"}).Seq()
+	tassert.EmptyDiff(t, []string{"a", "b"}, x.IterSeq(got).Collect())
 }
 
 func TestSome(t *testing.T) {
