@@ -10,8 +10,8 @@ type Queue[T any] struct {
 	data []T
 }
 
-// NewQueue returns an empty queue.
-func NewQueue[T any]() Queue[T] {
+// New returns an empty queue.
+func New[T any]() Queue[T] {
 	q := Queue[T]{}
 	q.data = make([]T, 0)
 	return q

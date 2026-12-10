@@ -27,7 +27,7 @@ func TestQueueOperations(t *testing.T) {
 }
 
 func TestItemsReturnsCopy(t *testing.T) {
-	q := NewQueue[int]()
+	q := New[int]()
 	q.Push(1)
 
 	items := q.Items()
@@ -37,7 +37,7 @@ func TestItemsReturnsCopy(t *testing.T) {
 
 func TestPopClearsRemovedElements(t *testing.T) {
 	first, second := 1, 2
-	q := NewQueue[*int]()
+	q := New[*int]()
 	q.Push(&first)
 	q.Push(&second)
 	backing := q.data
